@@ -1,0 +1,134 @@
+<!DOCTYPE html><html><head><style></style></head><body><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة أدوات وسام</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #6c5ce7; --secondary: #00d2ff; --bg: #0f172a; --text: #f8fafc; }
+        * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; transition: 0.3s; }
+        body { background: var(--bg); color: var(--text); margin: 0; direction: rtl; }
+        
+        #auth-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .auth-card { background: rgba(255,255,255,0.05); padding: 40px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.1); width: 100%; max-width: 400px; text-align: center; backdrop-filter: blur(15px); }
+        
+        #app-content { display: none; }
+        .navbar { padding: 15px 5%; background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; padding: 30px 5%; }
+        .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 25px; text-align: center; }
+        
+        input, button { width: 100%; padding: 14px; border-radius: 12px; border: none; margin-top: 10px; background: rgba(255,255,255,0.1); color: white; outline: none; }
+        button { background: linear-gradient(45deg, var(--primary), var(--secondary)); font-weight: bold; cursor: pointer; color: #fff; }
+        .status { font-size: 13px; margin-top: 15px; color: var(--secondary); }
+        .logout-btn { background: #ef4444; width: auto; padding: 5px 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-card">
+            <h1 style="color: var(--secondary);">أدوات وسام 🛠️</h1>
+            <p>سجل دخولك لتفعيل الأدوات</p>
+            <input type="email" id="email" placeholder="البريد الإلكتروني">
+            <input type="password" id="password" placeholder="كلمة المرور">
+            <button onclick="signUp()">إنشاء حساب جديد</button>
+            <button onclick="login()" style="background: #334155;">تسجيل الدخول</button>
+            <div id="status" class="status"></div>
+        </div>
+    </div>
+
+    <div id="app-content">
+        <nav class="navbar">
+            <div style="font-weight: bold;">Wesam<span>Tools</span></div>
+            <button onclick="logout()" class="logout-btn">خروج</button>
+        </nav>
+        <main class="grid">
+            <div class="card">
+                <i class="fas fa-qrcode" style="font-size: 30px; margin-bottom: 10px;"></i>
+                <h3>مولد QR كود</h3>
+                <input type="text" id="qr-input" placeholder="رابط الموقع">
+                <button onclick="generateQR()">توليد الرمز</button>
+                <div id="qr-result" style="margin-top:15px;"></div>
+            </div>
+            
+            <div class="card">
+                <i class="fas fa-calculator" style="font-size: 30px; margin-bottom: 10px;"></i>
+                <h3>عداد النصوص</h3>
+                <textarea id="text-input" oninput="countText()" placeholder="اكتب نصك هنا..." style="width:100%; height:80px; background:rgba(255,255,255,0.1); border-radius:10px; color:white; padding:10px; border:none; resize:none;"></textarea>
+                <p id="count-result" style="margin-top:10px;">الكلمات: 0</p>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html><script>const firebaseConfig = {
+    apiKey: "AIzaSyDWD1V-DfhTLo4H3LXxwsIyU8YucCDkCC0",
+    authDomain: "wesamtools.firebaseapp.com",
+    projectId: "wesamtools",
+    storageBucket: "wesamtools.firebasestorage.app",
+    messagingSenderId: "8097833730",
+    appId: "1:8097833730:web:ed82d8d6a20f2bd8be581b",
+    measurementId: "G-Q7D4GPR7DX"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+function signUp() {
+    const email = document.getElementById('email').value;
+    const pass = document.getElementById('password').value;
+    const status = document.getElementById('status');
+    if(!email || !pass) return status.innerText = "أدخل البيانات أولاً";
+
+    auth.createUserWithEmailAndPassword(email, pass)
+    .then((u) => {
+        u.user.sendEmailVerification().then(() => {
+            status.innerText = "تم إرسال رابط التفعيل لبريدك! افحص البريد الوارد.";
+        });
+    })
+    .catch(err => status.innerText = "خطأ: " + err.message);
+}
+
+function login() {
+    const email = document.getElementById('email').value;
+    const pass = document.getElementById('password').value;
+    const status = document.getElementById('status');
+
+    auth.signInWithEmailAndPassword(email, pass)
+    .then((u) => {
+        if(u.user.emailVerified) {
+            location.reload(); 
+        } else {
+            status.innerText = "يرجى تفعيل حسابك من البريد أولاً!";
+            auth.signOut();
+        }
+    })
+    .catch(err => status.innerText = "بيانات الدخول خاطئة");
+}
+
+auth.onAuthStateChanged(user => {
+    if (user && user.emailVerified) {
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app-content').style.display = 'block';
+    }
+});
+
+function logout() { auth.signOut().then(() => location.reload()); }
+
+function generateQR() {
+    const val = document.getElementById('qr-input').value;
+    if(val) document.getElementById('qr-result').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${val}&size=150x150" style="border:5px solid white; border-radius:10px;">`;
+}
+
+function countText() {
+    const txt = document.getElementById('text-input').value;
+    const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+    document.getElementById('count-result').innerText = `الكلمات: ${words} | الحروف: ${txt.length}`;
+}</script></body></html>
